@@ -33,6 +33,19 @@
     .slot{border:1px dashed var(--border); border-radius:12px; padding:16px; color:var(--muted)}
     .slot h3{margin:0 0 4px; font-size:14px; color:var(--ink)}
     .slot .todo{font-size:12px}
+    .card h2{margin:0 0 2px; font-size:15px; font-weight:700}
+    .card .sub{font-size:12px; color:var(--muted); margin-bottom:14px}
+    .rows{display:flex; flex-direction:column}
+    .row{display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border)}
+    .row:last-child{border-bottom:none}
+    .row .k{font-size:13px; color:var(--muted)}
+    .row .v{font-weight:600; font-size:14px}
+    .tag{display:inline-block; padding:3px 10px; border-radius:8px; font-size:13px; font-weight:600}
+    .tag.under{background:#E2F1ED; color:#0a5c4f}
+    .tag.over{background:var(--up-soft); color:var(--up)}
+    .tag.fair{background:#EEF1F4; color:#566}
+    .reasons{margin:12px 0 0; padding-left:18px; font-size:12px; color:var(--muted)}
+    .reasons li{margin:2px 0}
     .err{color:var(--up); background:var(--up-soft); padding:12px 14px; border-radius:10px}
     .disc{margin-top:20px; font-size:11.5px; color:var(--muted)}
   </style>
@@ -67,6 +80,18 @@
         </header>
       </div>
 
+      <div v-if="report.financials" class="card">
+        <h2>기업 재무</h2>
+        <div class="sub">밸류에이션 · 수익성 (기준: {{ report.financials.baseline.basis }})</div>
+        <div class="rows">
+          <div class="row"><span class="k">저평가/고평가</span><span class="v"><span class="tag" :class="valClass(report.financials.valuation)">{{ report.financials.valuation }}</span></span></div>
+          <div class="row" v-for="m in metricRows(report.financials.metrics)" :key="m.k"><span class="k">{{ m.k }}</span><span class="v">{{ m.v }}</span></div>
+        </div>
+        <ul class="reasons">
+          <li v-for="(r, i) in report.financials.reasons" :key="i">{{ r }}</li>
+        </ul>
+      </div>
+
       <div class="sections">
         <div class="slot" v-for="s in sections" :key="s.key">
           <h3>{{ s.title }}</h3>
@@ -91,12 +116,25 @@
         const loading = ref(false)
         const error = ref('')
         const sections = [
-          { key: 'financials', title: '기업 재무', issue: '#3' },
           { key: 'technical', title: '차트 분석', issue: '#4' },
           { key: 'news', title: '뉴스', issue: '#5' },
           { key: 'targets', title: '목표가 / 손절', issue: '#6' },
           { key: 'recommendation', title: '추천 점수', issue: '#7' },
         ]
+
+        const valClass = (v) => ({ '저평가': 'under', '고평가': 'over', '적정': 'fair' }[v] || 'fair')
+
+        const metricRows = (m) => {
+          const fmt = (x, suffix = '') => (x === null || x === undefined ? '—' : x.toLocaleString('ko-KR') + suffix)
+          return [
+            { k: 'PER', v: fmt(m.per, '배') },
+            { k: 'PBR', v: fmt(m.pbr, '배') },
+            { k: 'ROE', v: fmt(m.roe, '%') },
+            { k: 'EPS', v: fmt(m.eps, '원') },
+            { k: '부채비율', v: fmt(m.debt_ratio, '%') },
+            { k: '배당수익률', v: fmt(m.dividend_yield, '%') },
+          ]
+        }
 
         async function load() {
           loading.value = true
@@ -119,7 +157,7 @@
 
         const formatPrice = (n) => n.toLocaleString('ko-KR')
 
-        return { ticker, market, report, loading, error, sections, load, formatPrice }
+        return { ticker, market, report, loading, error, sections, load, formatPrice, valClass, metricRows }
       },
     }).mount('#app')
   </script>

@@ -8,16 +8,20 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from app.models import Quote
+from app.models import Quote, RawFinancials
 
 
 class MarketDataAdapter(Protocol):
     """시세/재무/뉴스 데이터 소스의 공통 인터페이스.
 
-    워킹 스켈레톤은 ``get_quote`` 한 가지만 요구한다. 이후 슬라이스가 OHLCV,
-    재무 지표, 뉴스 헤드라인 등을 반환하는 메서드를 동일한 경계에 추가한다.
+    이후 슬라이스가 OHLCV, 뉴스 헤드라인 등을 반환하는 메서드를 동일한 경계에
+    계속 추가한다.
     """
 
     def get_quote(self, ticker: str) -> Quote:
         """종목의 현재 시세 스냅샷을 반환한다. 없으면 예외를 던진다."""
+        ...
+
+    def get_financials(self, ticker: str) -> RawFinancials:
+        """종목의 재무 원자료(지표 + 비교 기준)를 반환한다. 없으면 예외를 던진다."""
         ...
