@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+# `app` 패키지를 backend/ 기준으로 임포트할 수 있게 한다.
+pythonpath = ["."]
+testpaths = ["tests"]

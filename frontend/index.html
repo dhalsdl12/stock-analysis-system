@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>주식 종합 분석 대시보드</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root{
+      --bg:#EAEEF2; --surface:#FFFFFF; --ink:#14181F; --muted:#6A7280;
+      --border:#E2E7EC; --up:#E5484D; --down:#2F6FED; --accent:#0E7C6B;
+      --up-soft:#FCEBEC;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:var(--bg); color:var(--ink);
+      font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",system-ui,sans-serif;
+      line-height:1.45; font-variant-numeric:tabular-nums;}
+    .wrap{max-width:880px; margin:0 auto; padding:28px 20px 48px}
+    .eyebrow{font-size:11px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-weight:600}
+    h1{font-size:20px; margin:4px 0 20px; letter-spacing:-.01em}
+    .controls{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px}
+    input, select, button{font:inherit; padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface)}
+    button{background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; cursor:pointer}
+    button:disabled{opacity:.5; cursor:default}
+    .card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:16px}
+    header.id{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap}
+    .name{font-size:24px; font-weight:700; letter-spacing:-.01em}
+    .code{color:var(--muted); font-weight:500; font-size:15px; margin-left:8px}
+    .meta{margin-top:4px; font-size:12px; color:var(--muted)}
+    .price .val{font-size:30px; font-weight:700; letter-spacing:-.02em; text-align:right}
+    .price .cur{font-size:14px; color:var(--muted); font-weight:600}
+    .sections{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px}
+    .slot{border:1px dashed var(--border); border-radius:12px; padding:16px; color:var(--muted)}
+    .slot h3{margin:0 0 4px; font-size:14px; color:var(--ink)}
+    .slot .todo{font-size:12px}
+    .err{color:var(--up); background:var(--up-soft); padding:12px 14px; border-radius:10px}
+    .disc{margin-top:20px; font-size:11.5px; color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div id="app" class="wrap">
+    <div class="eyebrow">주식 종합 분석 시스템 · V1</div>
+    <h1>종합 분석 대시보드</h1>
+
+    <div class="controls">
+      <input v-model.trim="ticker" placeholder="종목 코드 (예: 005930)" @keyup.enter="load" />
+      <select v-model="market">
+        <option value="KRX">국내 (KRX)</option>
+        <option value="US">해외 (US)</option>
+      </select>
+      <button @click="load" :disabled="loading || !ticker">{{ loading ? '불러오는 중…' : '분석' }}</button>
+    </div>
+
+    <div v-if="error" class="err">{{ error }}</div>
+
+    <template v-if="report">
+      <div class="card">
+        <header class="id">
+          <div>
+            <div><span class="name">{{ report.identity.name }}</span><span class="code">{{ report.identity.ticker }} · {{ report.identity.market }}</span></div>
+            <div class="meta">기준일 {{ report.as_of }}</div>
+          </div>
+          <div class="price">
+            <div class="val">{{ formatPrice(report.current_price) }}</div>
+            <div class="cur">{{ report.currency }}</div>
+          </div>
+        </header>
+      </div>
+
+      <div class="sections">
+        <div class="slot" v-for="s in sections" :key="s.key">
+          <h3>{{ s.title }}</h3>
+          <div v-if="report[s.key]">데이터 있음</div>
+          <div v-else class="todo">예정 — {{ s.issue }}</div>
+        </div>
+      </div>
+    </template>
+
+    <div class="disc">※ 본 화면은 분석 결과를 정리한 참고용 자료이며, 투자 조언이 아닙니다. · 워킹 스켈레톤(#2): 식별정보·현재가만 표시되며 나머지 영역은 이후 슬라이스에서 채워집니다.</div>
+  </div>
+
+  <script>
+    const { createApp, ref } = Vue
+    const API = 'http://localhost:8000'
+
+    createApp({
+      setup() {
+        const ticker = ref('005930')
+        const market = ref('KRX')
+        const report = ref(null)
+        const loading = ref(false)
+        const error = ref('')
+        const sections = [
+          { key: 'financials', title: '기업 재무', issue: '#3' },
+          { key: 'technical', title: '차트 분석', issue: '#4' },
+          { key: 'news', title: '뉴스', issue: '#5' },
+          { key: 'targets', title: '목표가 / 손절', issue: '#6' },
+          { key: 'recommendation', title: '추천 점수', issue: '#7' },
+        ]
+
+        async function load() {
+          loading.value = true
+          error.value = ''
+          report.value = null
+          try {
+            const url = `${API}/api/report?ticker=${encodeURIComponent(ticker.value)}&market=${market.value}`
+            const res = await fetch(url)
+            if (!res.ok) {
+              const body = await res.json().catch(() => ({}))
+              throw new Error(body.detail || `요청 실패 (${res.status})`)
+            }
+            report.value = await res.json()
+          } catch (e) {
+            error.value = e.message || String(e)
+          } finally {
+            loading.value = false
+          }
+        }
+
+        const formatPrice = (n) => n.toLocaleString('ko-KR')
+
+        return { ticker, market, report, loading, error, sections, load, formatPrice }
+      },
+    }).mount('#app')
+  </script>
+</body>
+</html>
