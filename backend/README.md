@@ -8,16 +8,19 @@ Python 분석 백엔드. 최상위 진입점은 **종합 리포트 API**: 종목
 ```
 app/
   main.py            종합 리포트 API (FastAPI 진입점)
-  models.py          도메인 모델 (Quote, Report, ...)
+  models.py          도메인 모델 (Quote, Financials, Report, ...)
   report_service.py  리포트 조립 (build_report — 주 테스트 seam)
   dependencies.py    시장 구분 → 어댑터 선택
   adapters/
     base.py            데이터 소스 어댑터 경계 (Protocol)
-    pykrx_adapter.py   국내(KRX) 시세 — 실제 호출
+    pykrx_adapter.py   국내(KRX) 시세·재무 — 실제 호출
     fixture_adapter.py 고정 픽스처 (테스트/오프라인 데모)
-  sample/quotes.json 오프라인 데모용 샘플 시세
+  analysis/
+    financials.py      재무 지표 → 저평가/고평가 시그널 (룰 기반)
+  sample/fixtures.json 오프라인 데모용 샘플 (시세 + 재무)
 tests/
   test_report_api.py 어댑터에 픽스처 주입 → 리포트 출력 검증
+  test_financials.py 재무 분석 룰 + 리포트 재무 영역 검증
 ```
 
 ## 설치 & 실행

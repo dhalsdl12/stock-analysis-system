@@ -19,11 +19,10 @@ def test_report_returns_identity_and_price(client):
     assert data["as_of"] == "2026-06-24"
 
 
-def test_report_sections_are_empty_in_skeleton(client):
-    # 이후 슬라이스(#3~#7)에서 채워질 영역은 워킹 스켈레톤에서 비어 있다.
+def test_unimplemented_sections_are_empty(client):
+    # 아직 구현 전인 영역(#4~#7)은 비어 있다.
     data = client.get("/api/report", params={"ticker": "005930", "market": "KRX"}).json()
 
-    assert data["financials"] is None
     assert data["technical"] is None
     assert data["news"] is None
     assert data["targets"] is None

@@ -14,13 +14,13 @@ from app.adapters.fixture_adapter import FixtureAdapter
 from app.adapters.pykrx_adapter import PykrxAdapter
 from app.models import Market
 
-SAMPLE_QUOTES = Path(__file__).parent / "sample" / "quotes.json"
+SAMPLE_FIXTURES = Path(__file__).parent / "sample" / "fixtures.json"
 
 
 def resolve_adapter(market: Market) -> MarketDataAdapter:
     """시장 구분에 맞는 데이터 소스 어댑터를 돌려준다."""
     if os.getenv("STOCK_DATA_MODE", "").lower() == "fixture":
-        return FixtureAdapter.from_json(SAMPLE_QUOTES)
+        return FixtureAdapter.from_json(SAMPLE_FIXTURES)
 
     if market == Market.KRX:
         return PykrxAdapter()
