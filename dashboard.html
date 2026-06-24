@@ -1,0 +1,262 @@
+<title>삼성전자 분석 대시보드</title>
+<style>
+  :root{
+    --bg:#EAEEF2; --surface:#FFFFFF; --ink:#14181F; --muted:#6A7280;
+    --border:#E2E7EC; --up:#E5484D; --down:#2F6FED; --accent:#0E7C6B; --gold:#B5832A;
+    --up-soft:#FCEBEC; --down-soft:#E9F0FE; --accent-soft:#E2F1ED; --gold-soft:#F7EFDE;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",system-ui,sans-serif;
+    line-height:1.45; -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:28px 20px 48px}
+  .eyebrow{font-size:11px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-weight:600}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* header */
+  header.top{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:18px}
+  .id .name{font-size:26px; font-weight:700; letter-spacing:-.01em}
+  .id .code{color:var(--muted); font-weight:500; font-size:15px; margin-left:8px}
+  .id .meta{margin-top:4px; font-size:12px; color:var(--muted)}
+  .price{text-align:right}
+  .price .val{font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1}
+  .pill{display:inline-flex; align-items:center; gap:6px; margin-top:8px; padding:4px 10px; border-radius:999px; font-weight:600; font-size:14px}
+  .pill.up{background:var(--up-soft); color:var(--up)}
+  .pill.down{background:var(--down-soft); color:var(--down)}
+
+  /* verdict band */
+  .verdict{display:flex; flex-wrap:wrap; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; margin-bottom:18px}
+  .verdict .lab{font-size:13px; color:var(--muted); font-weight:600}
+  .chip{display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border-radius:10px; font-weight:600; font-size:14px}
+  .chip .dot{width:9px; height:9px; border-radius:50%}
+  .chip.good{background:var(--accent-soft); color:#0a5c4f} .chip.good .dot{background:var(--accent)}
+  .chip.warn{background:var(--gold-soft); color:#7a571a} .chip.warn .dot{background:var(--gold)}
+  .verdict .say{flex:1 1 240px; font-size:14px; color:#3a4250; min-width:220px}
+
+  /* grid */
+  .grid{display:grid; grid-template-columns:1.7fr 1fr; gap:16px}
+  @media(max-width:780px){ .grid{grid-template-columns:1fr} }
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px}
+  .card h2{margin:0 0 2px; font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .card .sub{font-size:12px; color:var(--muted); margin-bottom:14px}
+  .chart-card{grid-column:1 / -1}
+  @media(min-width:781px){ .chart-card{grid-column:1 / 2} .side{grid-column:2 / 3; grid-row:1 / 4; display:flex; flex-direction:column; gap:16px} }
+
+  /* chart */
+  .legend{display:flex; gap:16px; flex-wrap:wrap; margin-bottom:10px; font-size:12px; color:var(--muted)}
+  .legend span{display:inline-flex; align-items:center; gap:6px}
+  .legend i{width:14px; height:3px; border-radius:2px; display:inline-block}
+  svg{display:block; width:100%; height:auto}
+  .axis-label{fill:var(--muted); font-size:10px}
+
+  /* metric rows */
+  .rows{display:flex; flex-direction:column; gap:0}
+  .row{display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); gap:10px}
+  .row:last-child{border-bottom:none}
+  .row .k{font-size:13px; color:var(--muted)}
+  .row .v{font-weight:600; font-size:14px; text-align:right}
+  .tag{display:inline-block; padding:2px 8px; border-radius:7px; font-size:12px; font-weight:600}
+  .tag.up{background:var(--up-soft); color:var(--up)} .tag.down{background:var(--down-soft); color:var(--down)}
+  .tag.neu{background:#EEF1F4; color:#566} .tag.good{background:var(--accent-soft); color:#0a5c4f}
+
+  /* report targets */
+  .targets{display:flex; flex-direction:column; gap:8px; margin-top:2px}
+  .target{display:flex; align-items:center; justify-content:space-between; padding:9px 11px; border:1px solid var(--border); border-radius:10px}
+  .target .firm{font-size:13px; font-weight:600}
+  .target .when{font-size:11px; color:var(--muted); margin-left:8px; font-weight:500}
+  .target .tp{font-weight:700; font-size:15px}
+  .target.latest{border-color:var(--accent); background:var(--accent-soft)}
+  .note{font-size:11.5px; color:var(--muted); margin-top:12px; line-height:1.5}
+  .note b{color:#7a571a}
+
+  footer{margin-top:24px; font-size:11.5px; color:var(--muted); line-height:1.6}
+  footer a{color:var(--accent); text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .disc{margin-top:8px; padding:10px 12px; background:#E4E8EC; border-radius:8px; color:#566}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="id">
+      <div><span class="name">삼성전자</span><span class="code">005930 · KOSPI</span></div>
+      <div class="meta">기준일 2026-06-24 · 시세 PYKRX · 재무 yfinance · 리포트 웹</div>
+    </div>
+    <div class="price">
+      <div class="val num" id="px">—</div>
+      <div class="pill up" id="chg">—</div>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <span class="lab">종합 판단</span>
+    <span class="chip good"><span class="dot"></span>중장기 강세</span>
+    <span class="chip warn"><span class="dot"></span>단기 숨고르기</span>
+    <span class="say">정배열·저PER·고ROE에 증권가 목표가 상향 러시 — 추세는 강하나, MACD 둔화·RSI 중립으로 단기는 쉬어가는 자리.</span>
+  </div>
+
+  <div class="grid">
+    <div class="card chart-card">
+      <h2>가격 차트 · 이동평균</h2>
+      <div class="sub">2025-12-01 ~ 2026-06-24 (일봉 137거래일)</div>
+      <div class="legend">
+        <span><i style="background:#14181F"></i>종가</span>
+        <span><i style="background:#0E7C6B"></i>MA20</span>
+        <span><i style="background:#B5832A"></i>MA60</span>
+        <span><i style="background:#9aa3ad"></i>거래량</span>
+      </div>
+      <div id="chart"></div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h2>차트 지표</h2>
+        <div class="sub">기술적 신호 (화면에서 직접 계산)</div>
+        <div class="rows" id="tech"></div>
+      </div>
+
+      <div class="card">
+        <h2>기업 재무</h2>
+        <div class="sub">밸류에이션 · 수익성</div>
+        <div class="rows">
+          <div class="row"><span class="k">시가총액</span><span class="v">약 2,177조원</span></div>
+          <div class="row"><span class="k">Forward PER</span><span class="v">5.6배 <span class="tag good">저평가권</span></span></div>
+          <div class="row"><span class="k">ROE</span><span class="v">18.9% <span class="tag good">우수</span></span></div>
+          <div class="row"><span class="k">배당수익률</span><span class="v">약 0.48%</span></div>
+          <div class="row"><span class="k">52주 고저</span><span class="v">374,500 / 59,800</span></div>
+        </div>
+        <div class="note"><b>데이터 주의</b> — PYKRX 재무 API가 막혀 yfinance로 대체. 트레일링 PER·PBR·EPS는 미수집.</div>
+      </div>
+
+      <div class="card">
+        <h2>증권사 리포트</h2>
+        <div class="sub">목표주가 · 투자의견 BUY 유지</div>
+        <div class="targets">
+          <div class="target latest">
+            <span><span class="firm">KB증권</span><span class="when">2026.06 · 최신</span></span>
+            <span class="tp">530,000</span>
+          </div>
+          <div class="target">
+            <span><span class="firm">대신증권</span><span class="when">2026.02</span></span>
+            <span class="tp">270,000</span>
+          </div>
+          <div class="target">
+            <span><span class="firm">유진·SK</span><span class="when">2026.초</span></span>
+            <span class="tp">260,000</span>
+          </div>
+          <div class="target">
+            <span><span class="firm">키움·유진</span><span class="when">2026.01~02</span></span>
+            <span class="tp">210,000</span>
+          </div>
+        </div>
+        <div class="note">테마: <b style="color:#0a5c4f">HBM 슈퍼사이클</b> — 2026 DS 영업이익 ~105조 전망, HBM 점유율 16%→35%. 연초 목표가는 주가가 추월, 목표가 상향 지속.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>Sources:
+      <a href="https://comp.fnguide.com/SVO2/asp/SVD_Consensus.asp?gicode=A005930">컴퍼니가이드 컨센서스</a> ·
+      <a href="https://www.infostockdaily.co.kr/news/articleView.html?idxno=213220">인포스탁데일리(목표가 상향 러시)</a> ·
+      <a href="https://alphasquare.co.kr/home/insight/posts/36629275-17c5-442e-9379-8064dc091d2f">알파스퀘어</a> ·
+      <a href="https://www.eugenefn.com/common/files/amail//20260130_005930_sophie.yim_114.pdf">유진투자증권</a>
+    </div>
+    <div class="disc">※ 본 화면은 데이터 분석 결과를 정리한 참고용 자료이며, 투자 조언이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</div>
+  </footer>
+</div>
+
+<script>
+const DATA = {"ticker":"005930","name":"삼성전자","dates":["2025-12-01","2025-12-02","2025-12-03","2025-12-04","2025-12-05","2025-12-08","2025-12-09","2025-12-10","2025-12-11","2025-12-12","2025-12-15","2025-12-16","2025-12-17","2025-12-18","2025-12-19","2025-12-22","2025-12-23","2025-12-24","2025-12-26","2025-12-29","2025-12-30","2026-01-02","2026-01-05","2026-01-06","2026-01-07","2026-01-08","2026-01-09","2026-01-12","2026-01-13","2026-01-14","2026-01-15","2026-01-16","2026-01-19","2026-01-20","2026-01-21","2026-01-22","2026-01-23","2026-01-26","2026-01-27","2026-01-28","2026-01-29","2026-01-30","2026-02-02","2026-02-03","2026-02-04","2026-02-05","2026-02-06","2026-02-09","2026-02-10","2026-02-11","2026-02-12","2026-02-13","2026-02-19","2026-02-20","2026-02-23","2026-02-24","2026-02-25","2026-02-26","2026-02-27","2026-03-03","2026-03-04","2026-03-05","2026-03-06","2026-03-09","2026-03-10","2026-03-11","2026-03-12","2026-03-13","2026-03-16","2026-03-17","2026-03-18","2026-03-19","2026-03-20","2026-03-23","2026-03-24","2026-03-25","2026-03-26","2026-03-27","2026-03-30","2026-03-31","2026-04-01","2026-04-02","2026-04-03","2026-04-06","2026-04-07","2026-04-08","2026-04-09","2026-04-10","2026-04-13","2026-04-14","2026-04-15","2026-04-16","2026-04-17","2026-04-20","2026-04-21","2026-04-22","2026-04-23","2026-04-24","2026-04-27","2026-04-28","2026-04-29","2026-04-30","2026-05-04","2026-05-06","2026-05-07","2026-05-08","2026-05-11","2026-05-12","2026-05-13","2026-05-14","2026-05-15","2026-05-18","2026-05-19","2026-05-20","2026-05-21","2026-05-22","2026-05-26","2026-05-27","2026-05-28","2026-05-29","2026-06-01","2026-06-02","2026-06-04","2026-06-05","2026-06-08","2026-06-09","2026-06-10","2026-06-11","2026-06-12","2026-06-15","2026-06-16","2026-06-17","2026-06-18","2026-06-19","2026-06-22","2026-06-23","2026-06-24"],"close":[100800,103400,104500,105100,108400,109500,108400,108000,107300,108900,104800,102800,107900,107600,106300,110500,111500,111100,117000,119500,119900,128500,138100,138900,141000,138800,139000,138800,137600,140300,143900,148900,149300,145200,149500,152300,152100,152100,159500,162400,160700,160500,150400,167500,169100,159300,158600,166400,165800,167800,178600,181200,190000,190100,193000,200000,203500,218000,216500,195100,172200,191600,188200,173500,187900,190000,187900,183500,188700,193900,208500,200500,199400,186300,189700,189000,180100,179700,176300,167200,189600,178400,186200,193100,196500,210500,204000,206000,201000,206500,211000,217500,216000,214500,219000,217500,224500,219500,224500,222000,226000,220500,232500,266000,271500,268500,285500,279000,284000,296000,270500,281000,275500,276000,299500,292500,299000,307000,299500,317000,349000,360500,351500,329000,295500,322000,302500,299000,322500,337000,343000,346500,362500,354000,353500,310000,333000],"volume":[10905526,13649487,14697927,11931145,19755571,15527762,13671800,12365092,22994507,14210314,20594654,18852079,22297611,20445631,25917098,24859171,20419187,12492939,34018174,19676004,19746349,30463279,42863376,45321341,46317413,41449329,29520566,26271134,22384699,18444394,24701126,30000219,22762497,24059218,31703610,32073624,25407497,20561689,29423670,29456431,36087223,40557267,39748369,36529813,29943042,38435228,36358081,25098971,19369566,22760242,41296011,34454192,27049388,24213880,26364684,28060617,26987996,30095763,51774768,54879010,89427954,53959129,29522650,43066020,33530170,24311356,20440753,19566331,19747901,20300082,25148481,19884483,35279762,30268173,25458914,22995904,32074131,29138966,22269147,38659593,32390251,38615231,20194447,20635958,30848053,35890973,42320839,18244459,19603415,23672078,24092884,21499788,18079322,17107741,16752132,16823480,34525485,19626666,22870374,18444490,20363756,22161975,32920816,53097996,41404687,25875880,36031094,41211149,35540134,39314752,38075487,33555214,30767569,35662077,36168689,18395274,23441371,33916688,30195334,37241537,45052488,44720282,34771037,33725012,38929682,30124249,27050362,31420307,31006148,21500067,17548685,18134051,32764450,43284898,24330451,41266630,20511021],"ma20":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,108165,109120,110375,112055,113745,115375,116840,118370,119910,121425,122995,124950,127255,129325,131205,133365,135455,137485,139535,141660,143805,145845,147445,148060,149490,150895,151920,152900,154280,155690,157065,158800,160415,162450,164695,166870,169255,171825,175120,177970,179605,180180,181735,183625,183925,184865,186400,187865,188720,189865,191170,192665,193630,194100,193910,193745,193195,192025,190110,188100,186705,187575,186915,186815,187795,188225,189250,190055,191180,191795,192425,192550,193400,194230,195640,197105,198530,200750,202740,205150,207890,209710,211815,214130,217775,221525,224425,228500,232150,236300,240775,243750,246925,249900,252975,257000,260750,264475,268850,272600,277350,283500,290500,296450,299600,300800,303475,304325,305325,307250,309300,312925,316200,320550,324450,327150,328025,329725],"ma60":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,143858,145048,146518,147913,149053,150378,151720,153045,154303,155660,157077,158805,160433,161958,163270,164660,165968,167112,168255,169243,170038,171200,172032,172833,173737,174662,175857,176940,178060,179117,180220,181338,182482,183593,184748,185907,186993,188200,189323,190407,191400,192488,193488,194857,196498,198205,200025,202140,204017,205987,208123,209655,211318,212743,214175,215950,217492,219083,220567,221950,223982,226928,229743,232465,235057,236850,239050,240960,242885,245115,247500,249742,252175,254893,257688,260418,262435,264983]};
+DATA.ma5=(function(c){var o=[];for(var i=0;i<c.length;i++){if(i<4){o.push(null);}else{o.push((c[i]+c[i-1]+c[i-2]+c[i-3]+c[i-4])/5);}}return o;})(DATA.close);
+
+/* ---------- indicators ---------- */
+function rsi(c, p=14){
+  let g=0,l=0;
+  for(let i=c.length-p;i<c.length;i++){const d=c[i]-c[i-1]; if(d>0)g+=d; else l-=d;}
+  const rs=(l===0)?100:(g/p)/(l/p); return 100-100/(1+rs);
+}
+function ema(c,span){const k=2/(span+1); let e=c[0]; const out=[e]; for(let i=1;i<c.length;i++){e=c[i]*k+e*(1-k); out.push(e);} return out;}
+function macd(c){const e12=ema(c,12),e26=ema(c,26); const m=c.map((_,i)=>e12[i]-e26[i]); const sig=ema(m,9); return {m:m[m.length-1],s:sig[sig.length-1]};}
+function boll(c,p=20){const s=c.slice(-p); const mid=s.reduce((a,b)=>a+b,0)/p; const v=s.reduce((a,b)=>a+(b-mid)**2,0)/(p-1); const sd=Math.sqrt(v); return {up:mid+2*sd,lo:mid-2*sd};}
+
+const c=DATA.close, n=c.length;
+const last=c[n-1], prev=c[n-2];
+const chg=last-prev, chgp=chg/prev*100;
+const ma5=DATA.ma5[n-1], ma20=DATA.ma20[n-1], ma60=DATA.ma60[n-1];
+const R=rsi(c), MA=macd(c), B=boll(c);
+const bpos=(last-B.lo)/(B.up-B.lo)*100;
+const fmt=x=>x.toLocaleString('ko-KR');
+
+/* header */
+document.getElementById('px').textContent=fmt(last)+'원';
+const chgEl=document.getElementById('chg');
+const upday=chg>=0;
+chgEl.className='pill '+(upday?'up':'down');
+chgEl.textContent=(upday?'▲ ':'▼ ')+fmt(Math.abs(chg))+'원  ('+(upday?'+':'')+chgp.toFixed(2)+'%)';
+
+/* tech rows */
+const align = (ma5>ma20&&ma20>ma60)?['정배열 (상승)','up']:(ma5<ma20&&ma20<ma60)?['역배열 (하락)','down']:['혼조','neu'];
+const rsiT = R>70?['과매수','up']:R<30?['과매도','down']:['중립','neu'];
+const macdT = MA.m>MA.s?['매수 우위','up']:['매도 우위','down'];
+const tech=[
+  ['이동평균 배열', align[0], align[1]],
+  ['종가 vs MA20', last>ma20?'위 (지지)':'아래 (저항)', last>ma20?'up':'down'],
+  ['RSI(14)', R.toFixed(1)+' · '+rsiT[0], rsiT[1]],
+  ['MACD', macdT[0], macdT[1]],
+  ['볼린저 위치', Math.round(bpos)+'% (중단권)', 'neu'],
+];
+document.getElementById('tech').innerHTML=tech.map(t=>
+  `<div class="row"><span class="k">${t[0]}</span><span class="v"><span class="tag ${t[2]}">${t[1]}</span></span></div>`).join('');
+
+/* ---------- chart (SVG) ---------- */
+const W=640,H=300, padL=46,padR=12,padT=10,padB=58, plotH=H-padT-padB, plotW=W-padL-padR;
+const series=[c, DATA.ma20, DATA.ma60];
+let lo=Infinity,hi=-Infinity;
+series.forEach(s=>s.forEach(v=>{if(v!=null){if(v<lo)lo=v; if(v>hi)hi=v;}}));
+const padv=(hi-lo)*0.06; lo-=padv; hi+=padv;
+const X=i=>padL+ i/(n-1)*plotW;
+const Y=v=>padT+ (1-(v-lo)/(hi-lo))*plotH;
+const path=s=>s.map((v,i)=>v==null?null:`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean).map((p,i)=>(i?'L':'M')+p).join(' ');
+
+/* gridlines + y labels */
+let grid='';
+const steps=4;
+for(let i=0;i<=steps;i++){
+  const val=lo+(hi-lo)*i/steps; const y=Y(val);
+  grid+=`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="#EEF1F4"/>`;
+  grid+=`<text class="axis-label" x="${padL-6}" y="${(y+3).toFixed(1)}" text-anchor="end">${Math.round(val/1000)}k</text>`;
+}
+/* x labels: month firsts */
+let xlab='', seen={};
+DATA.dates.forEach((d,i)=>{const m=d.slice(0,7); if(!seen[m]){seen[m]=1; const x=X(i); xlab+=`<text class="axis-label" x="${x.toFixed(1)}" y="${H-padB+16}" text-anchor="middle">${d.slice(5,7)}월</text>`;}});
+
+/* volume bars (mini, bottom) */
+const vmax=Math.max(...DATA.volume); const vH=34, vTop=H-padB+22;
+let vol='';
+DATA.volume.forEach((v,i)=>{
+  const h=v/vmax*vH; const up=i>0 && c[i]>=c[i-1];
+  vol+=`<rect x="${(X(i)-1.2).toFixed(1)}" y="${(vTop+vH-h).toFixed(1)}" width="2.4" height="${h.toFixed(1)}" fill="${up?'#E5484D':'#2F6FED'}" opacity="0.32"/>`;
+});
+
+/* area under close */
+const areaPath=`${path(c)} L${X(n-1).toFixed(1)},${Y(lo).toFixed(1)} L${X(0).toFixed(1)},${Y(lo).toFixed(1)} Z`;
+
+document.getElementById('chart').innerHTML=`
+<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="삼성전자 가격 차트">
+  <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#14181F" stop-opacity="0.10"/>
+    <stop offset="1" stop-color="#14181F" stop-opacity="0"/>
+  </linearGradient></defs>
+  ${grid}
+  <path d="${areaPath}" fill="url(#ag)"/>
+  ${vol}
+  <path d="${path(DATA.ma60)}" fill="none" stroke="#B5832A" stroke-width="1.4" opacity="0.9"/>
+  <path d="${path(DATA.ma20)}" fill="none" stroke="#0E7C6B" stroke-width="1.6"/>
+  <path d="${path(c)}" fill="none" stroke="#14181F" stroke-width="1.9"/>
+  <circle cx="${X(n-1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="4" fill="#E5484D"/>
+  <text x="${(X(n-1)-4).toFixed(1)}" y="${(Y(last)-9).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="#E5484D">${fmt(last)}</text>
+  ${xlab}
+</svg>`;
+</script>

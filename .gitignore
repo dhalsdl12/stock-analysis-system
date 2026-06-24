@@ -1,0 +1,6 @@
+# Local tooling / agent artifacts
+.claude/
+.mcp.json
+.playwright-mcp/
+.scratch/
+skills-lock.json
