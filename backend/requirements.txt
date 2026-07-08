@@ -1,0 +1,17 @@
+# 종합 리포트 API (워킹 스켈레톤)
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.6
+
+# 데이터 소스 / 분석 (이후 슬라이스에서 본격 사용)
+pandas>=2.1
+ta>=0.11
+pykrx>=1.0.45
+yfinance>=0.2.40
+finance-datareader>=0.9.90
+beautifulsoup4>=4.12
+requests>=2.31
+
+# 개발 / 테스트
+pytest>=8.0
+httpx>=0.27

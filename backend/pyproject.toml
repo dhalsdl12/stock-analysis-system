@@ -1,0 +1,8 @@
+[tool.pytest.ini_options]
+# `app` 패키지를 backend/ 기준으로 임포트할 수 있게 한다.
+pythonpath = ["."]
+testpaths = ["tests"]
+# Windows ProactorEventLoop 가 GC(__del__)에서 던지는 무해한 OSError 를 pytest 가
+# 테스트 ERROR 로 승격시켜 산발적으로 실패한다. 해당 플러그인을 꺼서 회피한다
+# (실제 테스트 예외/실패에는 영향 없음).
+addopts = "-p no:unraisableexception"
