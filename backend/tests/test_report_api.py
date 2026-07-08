@@ -19,14 +19,15 @@ def test_report_returns_identity_and_price(client):
     assert data["as_of"] == "2026-06-24"
 
 
-def test_unimplemented_sections_are_empty(client):
-    # 아직 구현 전인 영역(#4~#7)은 비어 있다.
+def test_report_sections_are_populated(client):
+    # 재무(#3)·차트(#4)·뉴스(#5)·목표가(#6)·추천(#7)이 모두 채워진 종합 리포트.
     data = client.get("/api/report", params={"ticker": "005930", "market": "KRX"}).json()
 
-    assert data["technical"] is None
-    assert data["news"] is None
-    assert data["targets"] is None
-    assert data["recommendation"] is None
+    assert data["financials"] is not None
+    assert data["technical"] is not None
+    assert data["news"] is not None
+    assert data["targets"] is not None
+    assert data["recommendation"] is not None
 
 
 def test_unknown_ticker_returns_404(client):

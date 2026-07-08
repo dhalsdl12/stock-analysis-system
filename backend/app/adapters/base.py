@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from app.models import Quote, RawFinancials
+from app.models import OHLCVSeries, Quote, RawFinancials, RawHeadline
 
 
 class MarketDataAdapter(Protocol):
@@ -24,4 +24,16 @@ class MarketDataAdapter(Protocol):
 
     def get_financials(self, ticker: str) -> RawFinancials:
         """종목의 재무 원자료(지표 + 비교 기준)를 반환한다. 없으면 예외를 던진다."""
+        ...
+
+    def get_ohlcv(self, ticker: str) -> OHLCVSeries:
+        """종목의 과거 OHLCV 시계열을 반환한다. 없으면 예외를 던진다."""
+        ...
+
+    def get_news(self, ticker: str) -> list[RawHeadline]:
+        """종목 관련 뉴스 헤드라인을 반환한다.
+
+        수집 실패/차단 시 빈 목록을 반환하거나 예외를 던질 수 있다. 리포트
+        조립부가 이를 폴백 처리해, 뉴스가 없어도 리포트는 정상 생성된다.
+        """
         ...

@@ -67,7 +67,6 @@ def test_report_financials_absent_when_adapter_lacks_data(client):
     from app.adapters.fixture_adapter import FixtureAdapter
     from app.main import app, get_adapter_resolver
     from app.models import Market, Quote
-    from fastapi.testclient import TestClient
 
     quotes = dict(FIXTURE_QUOTES)
     quotes["000660"] = Quote(
@@ -78,7 +77,7 @@ def test_report_financials_absent_when_adapter_lacks_data(client):
     adapter = FixtureAdapter(quotes, FIXTURE_FINANCIALS)
     app.dependency_overrides[get_adapter_resolver] = lambda: (lambda market: adapter)
     try:
-        data = TestClient(app).get("/api/report", params={"ticker": "000660"}).json()
+        data = client.get("/api/report", params={"ticker": "000660"}).json()
     finally:
         app.dependency_overrides.clear()
 

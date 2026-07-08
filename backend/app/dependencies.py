@@ -12,6 +12,7 @@ from pathlib import Path
 from app.adapters.base import MarketDataAdapter
 from app.adapters.fixture_adapter import FixtureAdapter
 from app.adapters.pykrx_adapter import PykrxAdapter
+from app.adapters.yfinance_adapter import YFinanceAdapter
 from app.models import Market
 
 SAMPLE_FIXTURES = Path(__file__).parent / "sample" / "fixtures.json"
@@ -25,5 +26,5 @@ def resolve_adapter(market: Market) -> MarketDataAdapter:
     if market == Market.KRX:
         return PykrxAdapter()
 
-    # 해외(US) yfinance 어댑터는 #8에서 추가된다.
-    raise NotImplementedError("해외(US) 어댑터는 아직 구현되지 않았습니다 (#8)")
+    # 해외(US)는 yfinance 어댑터 (#8).
+    return YFinanceAdapter(Market.US)
